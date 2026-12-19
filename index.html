@@ -756,12 +756,33 @@
   <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import * as THREE from 'three';
-    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    // Keep core navigation and project links independent from optional WebGL dependencies.
+    let THREE = null;
+    let EffectComposer = null;
+    let RenderPass = null;
+    let UnrealBloomPass = null;
+    let ShaderPass = null;
+    let OutputPass = null;
+
+    const threeEnginePromise = Promise.all([
+      import('three'),
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/ShaderPass.js'),
+      import('three/addons/postprocessing/OutputPass.js')
+    ]).then(([three, composer, renderPass, bloomPass, shaderPass, outputPass]) => {
+      THREE = three;
+      EffectComposer = composer.EffectComposer;
+      RenderPass = renderPass.RenderPass;
+      UnrealBloomPass = bloomPass.UnrealBloomPass;
+      ShaderPass = shaderPass.ShaderPass;
+      OutputPass = outputPass.OutputPass;
+      return true;
+    }).catch((error) => {
+      console.warn('Optional WebGL dependencies could not be loaded. Portfolio links remain available.', error);
+      return false;
+    });
 
     /* ===================================================================
        01. CENTRALIZED PROJECT DATA
@@ -1636,8 +1657,18 @@
       window.addEventListener('pagehide', disposeScene, { once: true });
     }
 
-    function boot() {
+    async function boot() {
       initSmoothScroll();
+
+      // The project grid, source links, case studies and navigation are already
+      // initialized above. Only wait for the optional 3D scene here.
+      const graphicsAvailable = await threeEnginePromise;
+      if (!graphicsAvailable) {
+        document.getElementById('webgl-fallback')?.classList.add('is-active');
+        finishLoader();
+        return;
+      }
+
       try {
         initScene();
       } catch (err) {
