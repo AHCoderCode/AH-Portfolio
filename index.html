@@ -1066,14 +1066,18 @@
       const hardwareThreads = Number(navigator.hardwareConcurrency || 8);
       const deviceMemory = Number(navigator.deviceMemory || 8);
       const lowPowerDevice = mobile || hardwareThreads <= 4 || deviceMemory <= 4;
-      const renderPixelRatio = Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 1 : 1.35);
+      const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      let renderPixelRatio = Math.min(maxPixelRatio, lowPowerDevice ? 1 : 1.5);
+      const initialPixelRatio = renderPixelRatio;
       const width = window.innerWidth, height = window.innerHeight;
 
       const renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: !lowPowerDevice,
         alpha: false,
-        powerPreference: 'high-performance'
+        powerPreference: 'high-performance',
+        stencil: false,
+        depth: true
       });
       renderer.setPixelRatio(renderPixelRatio);
       renderer.setSize(width, height, false);
@@ -1119,20 +1123,15 @@
       const coreGlowLight = new THREE.PointLight('#5cb8ff', 10, 8, 2); scene.add(coreGlowLight);
 
       // Differentiated PBR Material Library
-      const matChrome = new THREE.MeshPhysicalMaterial({ color: '#dde5f5', metalness: 0.98, roughness: 0.11, clearcoat: 0.65, clearcoatRoughness: 0.08, envMapIntensity: 1.85 });
-      const matGraphite = new THREE.MeshPhysicalMaterial({ color: '#171b26', metalness: 0.9, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 1.45 });
-      const matFrostedGlass = new THREE.MeshPhysicalMaterial({
-        color: '#c8e4ff',
-        metalness: 0.08,
-        roughness: lowPowerDevice ? 0.22 : 0.14,
-        transmission: lowPowerDevice ? 0 : 0.72,
-        transparent: true,
-        opacity: lowPowerDevice ? 0.42 : 0.88,
-        ior: 1.48,
-        thickness: 0.45,
-        reflectivity: 0.9,
-        envMapIntensity: 1.6
-      });
+      const matChrome = lowPowerDevice
+        ? new THREE.MeshStandardMaterial({ color: '#dde5f5', metalness: 0.96, roughness: 0.16, envMapIntensity: 1.6 })
+        : new THREE.MeshPhysicalMaterial({ color: '#dde5f5', metalness: 0.98, roughness: 0.11, clearcoat: 0.65, clearcoatRoughness: 0.08, envMapIntensity: 1.85 });
+      const matGraphite = lowPowerDevice
+        ? new THREE.MeshStandardMaterial({ color: '#171b26', metalness: 0.86, roughness: 0.3, envMapIntensity: 1.25 })
+        : new THREE.MeshPhysicalMaterial({ color: '#171b26', metalness: 0.9, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 1.45 });
+      const matFrostedGlass = lowPowerDevice
+        ? new THREE.MeshStandardMaterial({ color: '#9acde2', metalness: 0.32, roughness: 0.24, transparent: true, opacity: 0.48, envMapIntensity: 1.2 })
+        : new THREE.MeshPhysicalMaterial({ color: '#c8e4ff', metalness: 0.08, roughness: 0.14, transmission: 0.72, transparent: true, opacity: 0.88, ior: 1.48, thickness: 0.45, reflectivity: 0.9, envMapIntensity: 1.6 });
       const matAccentEmissive = new THREE.MeshBasicMaterial({ color: new THREE.Color('#8be9ff').multiplyScalar(1.65) });
       const matVioletEmissive = new THREE.MeshBasicMaterial({ color: new THREE.Color('#a887ff').multiplyScalar(1.55) });
 
@@ -1141,26 +1140,35 @@
       scene.add(artifactRoot);
 
       // Custom GLSL Morphing Obsidian Core
-      const coreGeo = new THREE.IcosahedronGeometry(0.92, lowPowerDevice ? 16 : 28);
+      const coreGeo = new THREE.IcosahedronGeometry(0.92, lowPowerDevice ? 12 : 28);
       const coreUniforms = {
-        uTime: { value: 0 }, uMorph: { value: 0 }, uGlowStrength: { value: 0.9 },
-        uColorA: { value: new THREE.Color('#7be2ff') }, uColorB: { value: new THREE.Color('#9d7bff') }
+        uTime: { value: 0 }, uMorph: { value: 0 }, uProgress: { value: 0 },
+        uNoiseFreq: { value: lowPowerDevice ? 3.1 : 4.4 }, uExplode: { value: 0 },
+        uPointer: { value: new THREE.Vector3(0, 0, 0) }, uPointerStrength: { value: 0 },
+        uGlowStrength: { value: 0.9 },
+        uColorA: { value: new THREE.Color('#7be2ff') }, uColorB: { value: new THREE.Color('#7be2ff') }
       };
       const coreMat = new THREE.ShaderMaterial({
         uniforms: coreUniforms,
         vertexShader: `
-          uniform float uTime; uniform float uMorph;
+          uniform float uTime; uniform float uMorph; uniform float uProgress;
+          uniform float uNoiseFreq; uniform float uExplode; uniform vec3 uPointer;
+          uniform float uPointerStrength;
           varying vec3 vNormal; varying vec3 vWorldPos; varying float vDisp;
-          float waveField(vec3 p, float t) {
-            return sin(p.x*3.1+t*0.9)*cos(p.y*2.8-t*0.7)*sin(p.z*3.3+t*0.6)
-                 + cos(p.x*5.2-t*1.1)*sin(p.z*4.7+t*0.8)*0.42;
+          float waveField(vec3 p, float t, float f) {
+            return sin(p.x*f+t*0.9)*cos(p.y*f*0.9-t*0.7)*sin(p.z*f*1.05+t*0.6)
+                 + cos(p.x*f*1.65-t*1.1)*sin(p.z*f*1.5+t*0.8)*0.32;
           }
           void main() {
             vec3 dir = normalize(position);
-            float n = waveField(dir, uTime);
+            float n = waveField(dir, uTime, uNoiseFreq);
             float crystal = abs(sin(dir.x*4.0)*sin(dir.y*4.0)*sin(dir.z*4.0));
             float ribs = sin(atan(dir.z, dir.x)*8.0 + uTime*0.35)*cos(dir.y*6.0);
-            float morphDisp = mix(n*0.14, crystal*0.42 + ribs*0.08, smoothstep(0.15, 0.85, uMorph));
+            float pointerDistance = distance(position, uPointer);
+            float pointerInfluence = (1.0 - smoothstep(0.05, 0.62, pointerDistance)) * uPointerStrength;
+            float pointerRipple = sin(pointerDistance*22.0 - uTime*4.0) * 0.055 * pointerInfluence;
+            float morphDisp = mix(n*0.13, crystal*0.38 + ribs*0.07, smoothstep(0.12, 0.88, uProgress));
+            morphDisp += pointerRipple + uExplode*(0.035 + crystal*0.055);
             vec3 newPos = position*(1.0 + sin(uMorph*3.14159)*0.14) + dir*morphDisp;
             vDisp = morphDisp;
             vec4 wp = modelMatrix * vec4(newPos, 1.0);
@@ -1205,13 +1213,14 @@
       petalShape.lineTo(0, 0.62);
       petalShape.lineTo(-0.14, 0.34);
       petalShape.quadraticCurveTo(-0.24, -0.18, 0, -0.52);
-      const petalGeo = new THREE.ExtrudeGeometry(petalShape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 2 });
+      const petalGeo = new THREE.ExtrudeGeometry(petalShape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: lowPowerDevice ? 1 : 2 });
       petalGeo.center();
       const edgeGeo = new THREE.BoxGeometry(0.018, 0.36, 0.018);
 
       const petals = [];
-      for (let i = 0; i < 12; i++) {
-        const angle = (i / 12) * Math.PI * 2;
+      const petalCount = lowPowerDevice ? 8 : 12;
+      for (let i = 0; i < petalCount; i++) {
+        const angle = (i / petalCount) * Math.PI * 2;
         const holder = new THREE.Group();
         const mesh = new THREE.Mesh(petalGeo, i % 3 === 0 ? matChrome : matGraphite);
         const dir = new THREE.Vector3(Math.cos(angle), i % 2 === 0 ? 0.22 : -0.22, Math.sin(angle)).normalize();
@@ -1229,8 +1238,8 @@
       // 3 Interlocking Gyroscopic Gimbal Rings
       const ringA = new THREE.Group(), ringB = new THREE.Group(), ringC = new THREE.Group();
       artifactRoot.add(ringA, ringB, ringC);
-      const ringSegments = lowPowerDevice ? 72 : 112;
-      const ringRadialSegments = lowPowerDevice ? 12 : 16;
+      const ringSegments = lowPowerDevice ? 56 : 112;
+      const ringRadialSegments = lowPowerDevice ? 8 : 16;
       ringA.add(new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.036, ringRadialSegments, ringSegments), matChrome));
       ringA.add(new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.008, Math.max(8, ringRadialSegments - 6), ringSegments), matAccentEmissive));
 
@@ -1256,15 +1265,16 @@
       // 6 Orbiting Satellite Prisms
       const satGeo = new THREE.OctahedronGeometry(0.11, 0);
       const satCoreGeo = new THREE.OctahedronGeometry(0.045, 0);
-      const satellites = Array.from({ length: 6 }, (_, i) => {
+      const satelliteCount = lowPowerDevice ? 4 : 6;
+      const satellites = Array.from({ length: satelliteCount }, (_, i) => {
         const mesh = new THREE.Mesh(satGeo, i % 2 === 0 ? matChrome : matFrostedGlass);
         mesh.add(new THREE.Mesh(satCoreGeo, i % 2 === 0 ? matAccentEmissive : matVioletEmissive));
         artifactRoot.add(mesh);
-        return { mesh, angle: (i / 6) * Math.PI * 2, radius: 3.15 + (i % 2) * 0.38, tilt: (i % 3 - 1) * 0.45, speed: 0.22 + (i % 3) * 0.09 };
+        return { mesh, angle: (i / satelliteCount) * Math.PI * 2, radius: 3.15 + (i % 2) * 0.38, tilt: (i % 3 - 1) * 0.45, speed: 0.22 + (i % 3) * 0.09 };
       });
 
       // Custom GLSL Depth Particle Field
-      const pCount = lowPowerDevice ? 180 : 420;
+      const pCount = lowPowerDevice ? 220 : 520;
       const pPos = new Float32Array(pCount * 3), pSize = new Float32Array(pCount), pColor = new Float32Array(pCount * 3);
       const cA = new THREE.Color('#80e6ff'), cB = new THREE.Color('#9f7eff'), cC = new THREE.Color('#e9eefb');
       for (let i = 0; i < pCount; i++) {
@@ -1294,13 +1304,13 @@
       if (!lowPowerDevice) {
         try {
           composer = new EffectComposer(renderer);
-          composer.setPixelRatio(renderPixelRatio);
+          composer.setPixelRatio(Math.min(renderPixelRatio, 1.35));
           composer.addPass(new RenderPass(scene, camera));
-          composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.34, 0.52, 0.84));
+          composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.28, 0.42, 0.88));
           const filmVignettePass = new ShaderPass({
-            uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.022 } },
+            uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.018 }, uChromatic: { value: 0 } },
             vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-            fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uGrain; varying vec2 vUv; float rand(vec2 c){ return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453); } void main(){ vec4 col=texture2D(tDiffuse,vUv); float vig=smoothstep(0.95,0.36,distance(vUv,vec2(0.5))); float g=(rand(vUv+fract(uTime))-0.5)*uGrain; gl_FragColor=vec4(max(vec3(0.0),col.rgb*mix(0.76,1.0,vig)+g),col.a); }`
+            fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uGrain; uniform float uChromatic; varying vec2 vUv; float rand(vec2 c){ return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453); } void main(){ float ca=uChromatic; vec4 col=texture2D(tDiffuse,vUv); col.r=texture2D(tDiffuse,vUv+vec2(ca,0.0)).r; col.b=texture2D(tDiffuse,vUv-vec2(ca,0.0)).b; float vig=smoothstep(0.95,0.36,distance(vUv,vec2(0.5))); float g=(rand(vUv+fract(uTime))-0.5)*uGrain; gl_FragColor=vec4(max(vec3(0.0),col.rgb*mix(0.76,1.0,vig)+g),col.a); }`
           });
           composer.addPass(filmVignettePass);
           composer.addPass(new OutputPass());
@@ -1331,18 +1341,43 @@
         new THREE.Vector3(0, 0.12, -0.6)
       ]);
 
-      const colCyan = new THREE.Color('#6ee4ff'), colBlue = new THREE.Color('#4f7cff');
-      const colViolet = new THREE.Color('#9e7bff'), colSilver = new THREE.Color('#dbe6ff');
+      const colCyan = new THREE.Color('#6ee4ff'), colBlue = new THREE.Color('#79e7ff');
+      const colViolet = new THREE.Color('#79e7ff'), colSilver = new THREE.Color('#dbe6ff');
       const tempCamPos = new THREE.Vector3(), tempLookAt = new THREE.Vector3(), tempArtPos = new THREE.Vector3();
+      const raycaster = new THREE.Raycaster();
+      const pointerNdc = new THREE.Vector2();
+      const pointerLocal = new THREE.Vector3();
+      let pointerDirty = false, pointerStrengthTarget = 0, lastPointerTime = 0, pointerSpeed = 0;
+      const handleScenePointerMove = (event) => {
+        if (isTouchDevice) return;
+        const now = performance.now();
+        if (lastPointerTime > 0) {
+          const elapsedPointer = Math.max(8, now - lastPointerTime);
+          pointerSpeed = Math.min(1, Math.hypot(event.movementX || 0, event.movementY || 0) / elapsedPointer * 0.9);
+        }
+        lastPointerTime = now;
+        pointerNdc.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
+        pointerDirty = true;
+      };
+      const handlePointerLeave = () => { pointerStrengthTarget = 0; };
+      window.addEventListener('pointermove', handleScenePointerMove, { passive: true });
+      window.addEventListener('pointerleave', handlePointerLeave, { passive: true });
 
-      window.addEventListener('resize', () => {
+      const handleSceneResize = () => {
         const w = window.innerWidth, h = window.innerHeight, isMob = w < 860;
-        camera.fov = isMob ? 50 : 40; camera.aspect = w / h; camera.updateProjectionMatrix();
+        camera.fov = isMob ? 50 : 40;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderPixelRatio = Math.min(renderPixelRatio, window.devicePixelRatio || 1, lowPowerDevice ? 1 : 1.5);
         renderer.setPixelRatio(renderPixelRatio);
         renderer.setSize(w, h, false);
-        if (composer) composer.setSize(w, h);
+        if (composer) {
+          composer.setPixelRatio(Math.min(renderPixelRatio, 1.35));
+          composer.setSize(w, h);
+        }
         pMat.uniforms.uPixelRatio.value = renderPixelRatio;
-      }, { passive: true });
+      };
+      window.addEventListener('resize', handleSceneResize, { passive: true });
 
       let isPaused = document.hidden;
       const clock = new THREE.Clock();
@@ -1352,13 +1387,14 @@
         if (isPaused) return;
 
         const dt = Math.min(clock.getDelta(), 0.05);
-        elapsed += prefersReducedMotion ? dt * 0.2 : dt;
+        elapsed += prefersReducedMotion ? 0 : dt;
         const scrollDamping = 1 - Math.exp(-dt * 4.7);
         const pointerDamping = 1 - Math.exp(-dt * 3.4);
         scrollState.current += (scrollState.target - scrollState.current) * scrollDamping;
         pointerState.x += (pointerState.targetX - pointerState.x) * pointerDamping;
         pointerState.y += (pointerState.targetY - pointerState.y) * pointerDamping;
         const p = Math.min(1, Math.max(0, scrollState.current));
+        const projectFocus = Math.exp(-Math.pow((p - 0.66) / 0.115, 2));
 
         cameraCurve.getPoint(p, tempCamPos);
         lookCurve.getPoint(p, tempLookAt);
@@ -1372,14 +1408,39 @@
 
         artifactPosCurve.getPoint(p, tempArtPos);
         artifactRoot.position.lerp(tempArtPos, 1 - Math.exp(-dt * 6.3));
-        artifactRoot.scale.setScalar(isMob ? 0.72 : 1);
+        artifactRoot.scale.setScalar((isMob ? 0.72 : 1) * (1 - projectFocus * 0.5));
+        artifactRoot.rotation.x = pointerState.y * 0.11;
+        artifactRoot.rotation.y = pointerState.x * 0.14;
 
+        if (pointerDirty) {
+          raycaster.setFromCamera(pointerNdc, camera);
+          const intersections = raycaster.intersectObject(coreMesh, false);
+          if (intersections.length) {
+            artifactRoot.updateMatrixWorld(true);
+            pointerLocal.copy(intersections[0].point);
+            artifactRoot.worldToLocal(pointerLocal);
+            coreUniforms.uPointer.value.copy(pointerLocal);
+            pointerStrengthTarget = 0.8 + pointerSpeed * 0.65;
+          } else {
+            pointerStrengthTarget = 0;
+          }
+          pointerDirty = false;
+        }
+        coreUniforms.uPointerStrength.value += (pointerStrengthTarget - coreUniforms.uPointerStrength.value) * (1 - Math.exp(-dt * 8));
         coreUniforms.uTime.value = elapsed;
         coreUniforms.uMorph.value = Math.sin(Math.min(1, p * 1.15) * Math.PI);
-        coreUniforms.uGlowStrength.value = 0.92 + Math.sin(p * Math.PI) * 0.48;
+        coreUniforms.uProgress.value = p;
+        coreUniforms.uNoiseFreq.value = (lowPowerDevice ? 3.1 : 4.4) + p * 1.6;
+        coreUniforms.uGlowStrength.value = (0.92 + Math.sin(p * Math.PI) * 0.48 + pointerSpeed * 0.18) * (1 - projectFocus * 0.34);
 
         const explodeBell = Math.exp(-Math.pow((p - 0.34) / 0.16, 2));
         const spread = explodeBell * 1.38 + Math.exp(-Math.pow((p - 0.62) / 0.22, 2)) * 0.42;
+        coreUniforms.uExplode.value = explodeBell;
+        petalGroup.position.z = spread * 0.13;
+        ringA.position.z = spread * 0.18;
+        ringB.position.z = -spread * 0.2;
+        ringC.position.z = spread * 0.26;
+        cageMesh.material.opacity = 0.11 + projectFocus * 0.17;
         for (let i = 0; i < petals.length; i++) {
           const item = petals[i];
           item.mesh.position.copy(item.dir).multiplyScalar(item.baseRadius + spread + Math.sin(elapsed * 0.9 + item.phase) * 0.06);
@@ -1418,27 +1479,81 @@
 
         if (composer && composer._filmPass) {
           composer._filmPass.uniforms.uTime.value = elapsed;
+          composer._filmPass.uniforms.uChromatic.value = Math.min(0.0022, Math.abs(scrollState.velocity || 0) * 0.00028);
           composer.render();
         } else {
           renderer.render(scene, camera);
         }
+
+        pointerSpeed *= Math.exp(-dt * 5.5);
+
+        const now = performance.now();
+        qualityFrames++;
+        if (now - qualityWindowStart >= 1600) {
+          const measuredFps = qualityFrames * 1000 / (now - qualityWindowStart);
+          qualityFrames = 0;
+          qualityWindowStart = now;
+          if (measuredFps < 48 && renderPixelRatio > 0.72) {
+            renderPixelRatio = Math.max(0.72, renderPixelRatio - 0.12);
+            renderer.setPixelRatio(renderPixelRatio);
+            if (composer) composer.setPixelRatio(Math.min(renderPixelRatio, 1.2));
+            pMat.uniforms.uPixelRatio.value = renderPixelRatio;
+          } else if (measuredFps > 108 && renderPixelRatio < initialPixelRatio) {
+            renderPixelRatio = Math.min(initialPixelRatio, renderPixelRatio + 0.06);
+            renderer.setPixelRatio(renderPixelRatio);
+            if (composer) composer.setPixelRatio(Math.min(renderPixelRatio, 1.35));
+            pMat.uniforms.uPixelRatio.value = renderPixelRatio;
+          }
+        }
       }
 
+      let qualityWindowStart = performance.now();
+      let qualityFrames = 0;
+      let isPaused = document.hidden;
+      let canvasInView = true;
       const handleVisibilityChange = () => {
         isPaused = document.hidden;
-        if (isPaused) {
-          renderer.setAnimationLoop(null);
-        } else {
+        if (isPaused || !canvasInView) renderer.setAnimationLoop(null);
+        else {
           clock.getDelta();
           renderer.setAnimationLoop(animate);
         }
       };
       document.addEventListener('visibilitychange', handleVisibilityChange);
 
+      const canvasObserver = new IntersectionObserver((entries) => {
+        canvasInView = entries.some((entry) => entry.isIntersecting && entry.intersectionRatio > 0);
+        if (isPaused || !canvasInView) renderer.setAnimationLoop(null);
+        else renderer.setAnimationLoop(animate);
+      }, { threshold: 0.01 });
+      canvasObserver.observe(canvas);
+
+      renderer.compile(scene, camera);
       renderer.render(scene, camera);
       canvas.classList.add('is-ready');
-      sceneReady = true;
-      if (!isPaused) renderer.setAnimationLoop(animate);
+      finishLoader();
+      if (!isPaused && canvasInView) renderer.setAnimationLoop(animate);
+
+      const disposeScene = () => {
+        renderer.setAnimationLoop(null);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        window.removeEventListener('resize', handleSceneResize);
+        window.removeEventListener('pointermove', handleScenePointerMove);
+        window.removeEventListener('pointerleave', handlePointerLeave);
+        canvasObserver.disconnect();
+        composer?.dispose?.();
+        scene.traverse((object) => {
+          if (object.geometry) object.geometry.dispose();
+          if (object.material) {
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            materials.forEach((material) => material.dispose());
+          }
+        });
+        envRT.dispose();
+        renderer.dispose();
+        lenis?.destroy?.();
+      };
+      window.addEventListener('pagehide', disposeScene, { once: true });
     }
 
     function boot() {
@@ -1448,7 +1563,7 @@
       } catch (err) {
         console.warn('WebGL unavailable, activating fallback environment:', err);
         document.getElementById('webgl-fallback')?.classList.add('is-active');
-        sceneReady = true;
+        finishLoader();
       }
     }
     if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot);
