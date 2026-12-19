@@ -446,6 +446,12 @@
     @media (max-width:860px) { .sound-toggle { position:absolute; right:calc(var(--gutter) + 54px); top:16px; } }
     @media (prefers-reduced-motion:reduce) { .loader-bar { animation:none; width:100%; } }
 
+
+    .social-links { display:flex; justify-content:center; flex-wrap:wrap; gap:1.25rem; }
+    .social-links a { min-height:44px; display:inline-flex; align-items:center; color:var(--text-secondary); font:500 .68rem var(--font-mono); letter-spacing:.1em; text-decoration:none; transition:color .2s ease; }
+    .social-links a:hover { color:var(--accent-cyan); }
+    .social-links a:focus-visible { outline:2px solid var(--accent-cyan); outline-offset:4px; }
+
   </style>
 </head>
 <body>
@@ -703,16 +709,19 @@
           Abdul Haseeb — AH13. For thoughtful products, ambitious interfaces, and technically demanding web experiences.
         </p>
         <div class="finale-actions" data-reveal>
-          <a href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-magnetic>
-            Start a conversation
+          <a href="mailto:vision.ah13@gmail.com" class="btn btn-primary" data-magnetic>
+            Email Abdul Haseeb
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg>
           </a>
-          <button type="button" class="btn" id="copy-profile" data-magnetic>Copy GitHub profile</button>
+          <button type="button" class="btn" id="copy-profile" data-magnetic>Copy email</button>
           <a href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer" class="btn" data-magnetic>GitHub ↗</a>
           <button type="button" class="btn btn-up" id="back-to-top" data-magnetic>Back to Top ↑</button>
         </div>
-        <a class="email-address" href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer">github.com/AHCoderCode</a>
-        <div class="social-note">Verified public profile: <a href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer">github.com/AHCoderCode</a></div>
+        <a class="email-address" href="mailto:vision.ah13@gmail.com">vision.ah13@gmail.com</a>
+        <div class="social-links" aria-label="Social profiles">
+          <a href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <a href="https://www.instagram.com/ah13/" target="_blank" rel="noopener noreferrer">@ah13 on Instagram ↗</a>
+        </div>
       </div>
       <footer class="container finale-footer">
         <span>Abdul Haseeb / AH13</span>
@@ -862,7 +871,7 @@
 
     const copyEmailButton = document.getElementById('copy-profile');
     const copyToast = document.getElementById('copy-toast');
-    const contactEmail = 'https://github.com/AHCoderCode';
+    const contactEmail = 'vision.ah13@gmail.com';
     let toastTimer = 0;
 
     /* Optional sound is off until the visitor explicitly enables it. */
@@ -908,10 +917,10 @@
           const copied = document.execCommand('copy'); field.remove();
           if (!copied) throw new Error('Clipboard unavailable');
         }
-        if (copyToast) { copyToast.textContent = 'GitHub profile copied'; copyToast.classList.add('is-visible'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => copyToast.classList.remove('is-visible'), 2400); }
+        if (copyToast) { copyToast.textContent = 'Email address copied'; copyToast.classList.add('is-visible'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => copyToast.classList.remove('is-visible'), 2400); }
         playUiTone(880, 0.07);
       } catch {
-        if (copyToast) { copyToast.textContent = 'Open the GitHub profile link below'; copyToast.classList.add('is-visible'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => copyToast.classList.remove('is-visible'), 3000); }
+        if (copyToast) { copyToast.textContent = 'Copy unavailable — use the email link below'; copyToast.classList.add('is-visible'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => copyToast.classList.remove('is-visible'), 3000); }
       }
     });
 
