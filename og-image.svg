@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">AH13 — Abdul Haseeb</title>
+<desc id="desc">A dark, cinematic portfolio identity card with a procedural chrome orbital sculpture and the title Creative Technologist and WebGL Engineer.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#11131a"/>
+    <stop offset=".52" stop-color="#070709"/>
+    <stop offset="1" stop-color="#090d14"/>
+  </linearGradient>
+  <radialGradient id="halo">
+    <stop offset="0" stop-color="#79e7ff" stop-opacity=".24"/>
+    <stop offset=".42" stop-color="#79e7ff" stop-opacity=".08"/>
+    <stop offset="1" stop-color="#79e7ff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff"/>
+    <stop offset=".22" stop-color="#aeb8c6"/>
+    <stop offset=".45" stop-color="#f2f2f5"/>
+    <stop offset=".7" stop-color="#68798e"/>
+    <stop offset="1" stop-color="#dffaff"/>
+  </linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#d7fbff"/>
+    <stop offset=".45" stop-color="#79e7ff"/>
+    <stop offset="1" stop-color="#438ea8"/>
+  </linearGradient>
+  <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+    <feGaussianBlur stdDeviation="11" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="28"/>
+  </filter>
+  <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+    <path d="M48 0H0V48" fill="none" stroke="#fff" stroke-opacity=".035" stroke-width="1"/>
+  </pattern>
+  <filter id="grain">
+    <feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="table" tableValues="0 .08"/></feComponentTransfer>
+  </filter>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<rect width="1200" height="630" fill="url(#grid)"/>
+<ellipse cx="850" cy="305" rx="365" ry="305" fill="url(#halo)"/>
+<ellipse cx="860" cy="310" rx="245" ry="190" fill="#79e7ff" opacity=".08" filter="url(#soft)"/>
+<g opacity=".65" stroke="#c8d5e4" stroke-opacity=".13" fill="none">
+  <path d="M0 100H1200M0 530H1200"/>
+  <path d="M62 0V630M1138 0V630"/>
+</g>
+<g transform="translate(70 62)">
+  <path d="M0 20 15 0 30 20 15 40Z" fill="none" stroke="url(#cyan)" stroke-width="2"/>
+  <circle cx="15" cy="20" r="4" fill="#f2f2f5"/>
+  <text x="48" y="29" fill="#f2f2f5" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="3">AH13</text>
+  <text x="1065" y="26" text-anchor="end" fill="#8a8a93" font-family="monospace" font-size="12" letter-spacing="2">PORTFOLIO / 2026</text>
+</g>
+<g transform="translate(850 315)" fill="none" filter="url(#glow)">
+  <ellipse rx="210" ry="76" stroke="url(#chrome)" stroke-width="3" transform="rotate(-28)"/>
+  <ellipse rx="198" ry="82" stroke="#79e7ff" stroke-opacity=".9" stroke-width="2.2" transform="rotate(42)"/>
+  <ellipse rx="170" ry="58" stroke="url(#chrome)" stroke-width="4" transform="rotate(88)"/>
+  <ellipse rx="145" ry="42" stroke="#bdefff" stroke-opacity=".55" stroke-width="1.5" transform="rotate(-66)"/>
+  <path d="M-105 -26Q-20 -150 90 -32Q150 35 65 103Q-10 158 -96 52Q-131 8 -105 -26Z" fill="#101a25" stroke="url(#chrome)" stroke-width="3"/>
+  <path d="M-75 -7Q-10 -99 66 -22Q111 26 42 74Q-22 114 -78 33Q-94 10 -75 -7Z" fill="#0a0e15" stroke="url(#cyan)" stroke-width="2"/>
+  <circle r="31" fill="#111923" stroke="url(#chrome)" stroke-width="3"/>
+  <circle r="12" fill="url(#cyan)" filter="url(#glow)"/>
+  <circle cx="-190" cy="-85" r="7" fill="url(#chrome)"/>
+  <circle cx="184" cy="76" r="6" fill="url(#cyan)"/>
+  <path d="M-230 0h34M195 -18h40M0 -183v28M12 165v30" stroke="#79e7ff" stroke-width="2" stroke-opacity=".7"/>
+</g>
+<g transform="translate(70 200)">
+  <text x="0" y="0" fill="#79e7ff" font-family="monospace" font-size="13" letter-spacing="3">ABDUL HASEEB / CREATIVE TECHNOLOGIST</text>
+  <text x="0" y="100" fill="#f2f2f5" font-family="Arial,sans-serif" font-size="82" font-weight="700" letter-spacing="-4">AH13</text>
+  <text x="0" y="151" fill="#f2f2f5" font-family="Arial,sans-serif" font-size="30" font-weight="600">Creative Technologist</text>
+  <text x="0" y="190" fill="#f2f2f5" font-family="Arial,sans-serif" font-size="30" font-weight="600">&amp; WebGL Engineer</text>
+  <text x="0" y="244" fill="#aeb4c0" font-family="Arial,sans-serif" font-size="18">Browser-native products. Real-time interfaces.</text>
+  <text x="0" y="273" fill="#aeb4c0" font-family="Arial,sans-serif" font-size="18">Immersive graphics, engineered for the web.</text>
+  <rect x="0" y="315" width="285" height="1" fill="#79e7ff" opacity=".55"/>
+  <text x="0" y="352" fill="#79e7ff" font-family="monospace" font-size="12" letter-spacing="2">WEBGL  /  SYSTEMS  /  MOTION</text>
+</g>
+<g transform="translate(70 575)">
+  <text x="0" y="0" fill="#8a8a93" font-family="monospace" font-size="12" letter-spacing="2">09 PUBLISHED PROJECTS</text>
+  <text x="1060" y="0" text-anchor="end" fill="#8a8a93" font-family="monospace" font-size="12" letter-spacing="2">AH13-PORTFOLIO.VERCEL.APP</text>
+</g>
+<rect width="1200" height="630" filter="url(#grain)" opacity=".18"/>
+</svg>
