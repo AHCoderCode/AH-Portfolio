@@ -36,7 +36,6 @@
     "name": "Abdul Haseeb",
     "alternateName": "AH13",
     "url": "https://ah13-portfolio.vercel.app/",
-    "email": "mailto:vision.ah13@gmail.com",
     "sameAs": ["https://github.com/AHCoderCode"],
     "jobTitle": "Creative Technologist & WebGL Engineer",
     "knowsAbout": ["Three.js", "WebGL", "GLSL", "JavaScript", "Interactive UI", "Full-Stack Web Development"]
@@ -704,15 +703,15 @@
           Abdul Haseeb — AH13. For thoughtful products, ambitious interfaces, and technically demanding web experiences.
         </p>
         <div class="finale-actions" data-reveal>
-          <a href="mailto:vision.ah13@gmail.com" class="btn btn-primary" data-magnetic>
+          <a href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-magnetic>
             Start a conversation
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg>
           </a>
-          <button type="button" class="btn" id="copy-email" data-magnetic>Copy email</button>
+          <button type="button" class="btn" id="copy-profile" data-magnetic>Copy GitHub profile</button>
           <a href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer" class="btn" data-magnetic>GitHub ↗</a>
           <button type="button" class="btn btn-up" id="back-to-top" data-magnetic>Back to Top ↑</button>
         </div>
-        <a class="email-address" href="mailto:vision.ah13@gmail.com">vision.ah13@gmail.com</a>
+        <a class="email-address" href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer">github.com/AHCoderCode</a>
         <div class="social-note">Verified public profile: <a href="https://github.com/AHCoderCode" target="_blank" rel="noopener noreferrer">github.com/AHCoderCode</a></div>
       </div>
       <footer class="container finale-footer">
@@ -861,9 +860,9 @@
     caseDrawer?.addEventListener('click', (event) => { if (event.target.matches('[data-close-case]')) closeCaseStudy(); });
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeCaseStudy(); });
 
-    const copyEmailButton = document.getElementById('copy-email');
+    const copyEmailButton = document.getElementById('copy-profile');
     const copyToast = document.getElementById('copy-toast');
-    const contactEmail = 'vision.ah13@gmail.com';
+    const contactEmail = 'https://github.com/AHCoderCode';
     let toastTimer = 0;
 
     /* Optional sound is off until the visitor explicitly enables it. */
@@ -909,10 +908,10 @@
           const copied = document.execCommand('copy'); field.remove();
           if (!copied) throw new Error('Clipboard unavailable');
         }
-        if (copyToast) { copyToast.textContent = 'Email address copied'; copyToast.classList.add('is-visible'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => copyToast.classList.remove('is-visible'), 2400); }
+        if (copyToast) { copyToast.textContent = 'GitHub profile copied'; copyToast.classList.add('is-visible'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => copyToast.classList.remove('is-visible'), 2400); }
         playUiTone(880, 0.07);
       } catch {
-        if (copyToast) { copyToast.textContent = 'Select the email address shown below'; copyToast.classList.add('is-visible'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => copyToast.classList.remove('is-visible'), 3000); }
+        if (copyToast) { copyToast.textContent = 'Open the GitHub profile link below'; copyToast.classList.add('is-visible'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => copyToast.classList.remove('is-visible'), 3000); }
       }
     });
 
