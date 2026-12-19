@@ -728,7 +728,7 @@
         if (hasGSAP) {
           lenis.on('scroll', (e) => { window.ScrollTrigger.update(); scrollState.velocity = e.velocity || 0; });
           window.gsap.ticker.add((time) => { lenis.raf(time * 1000); });
-          window.gsap.ticker.lagSmoothing(0);
+          window.gsap.ticker.lagSmoothing(500, 33);
         } else {
           const rafLenis = (t) => { lenis.raf(t); requestAnimationFrame(rafLenis); };
           requestAnimationFrame(rafLenis);
@@ -830,21 +830,31 @@
       const ring = document.getElementById('cursor-ring');
       let cx = window.innerWidth / 2, cy = window.innerHeight / 2, rx = cx, ry = cy, vis = false;
 
+      let cursorFrame = 0;
+      const animateCursor = () => {
+        cursorFrame = 0;
+        rx += (cx - rx) * 0.16; ry += (cy - ry) * 0.16;
+        if (dot) dot.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`;
+        if (ring) ring.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%)`;
+        if (Math.abs(cx - rx) > 0.2 || Math.abs(cy - ry) > 0.2) {
+          cursorFrame = requestAnimationFrame(animateCursor);
+        }
+      };
+
       window.addEventListener('pointermove', (e) => {
         cx = e.clientX; cy = e.clientY;
         pointerState.targetX = (e.clientX / window.innerWidth) * 2 - 1;
         pointerState.targetY = -(e.clientY / window.innerHeight) * 2 + 1;
         if (!vis) { vis = true; if (dot) dot.style.opacity = '1'; if (ring) ring.style.opacity = '1'; }
+        if (!cursorFrame) cursorFrame = requestAnimationFrame(animateCursor);
       }, { passive: true });
-      document.addEventListener('mouseleave', () => { vis = false; if (dot) dot.style.opacity = '0'; if (ring) ring.style.opacity = '0'; });
-
-      const animateCursor = () => {
-        rx += (cx - rx) * 0.16; ry += (cy - ry) * 0.16;
-        if (dot) dot.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`;
-        if (ring) ring.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%)`;
-        requestAnimationFrame(animateCursor);
-      };
-      animateCursor();
+      document.addEventListener('mouseleave', () => {
+        vis = false;
+        if (dot) dot.style.opacity = '0';
+        if (ring) ring.style.opacity = '0';
+        if (cursorFrame) cancelAnimationFrame(cursorFrame);
+        cursorFrame = 0;
+      });
 
       document.querySelectorAll('a, button').forEach((el) => {
         el.addEventListener('pointerenter', () => ring?.classList.add(el.dataset.cursor === 'project' ? 'is-project' : 'is-hover'));
@@ -880,10 +890,19 @@
       if (!canvas) throw new Error('Missing WebGL canvas');
 
       const mobile = isMobileViewport();
+      const hardwareThreads = Number(navigator.hardwareConcurrency || 8);
+      const deviceMemory = Number(navigator.deviceMemory || 8);
+      const lowPowerDevice = mobile || hardwareThreads <= 4 || deviceMemory <= 4;
+      const renderPixelRatio = Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 1 : 1.35);
       const width = window.innerWidth, height = window.innerHeight;
 
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !lowPowerDevice,
+        alpha: false,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(renderPixelRatio);
       renderer.setSize(width, height, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
@@ -929,7 +948,18 @@
       // Differentiated PBR Material Library
       const matChrome = new THREE.MeshPhysicalMaterial({ color: '#dde5f5', metalness: 0.98, roughness: 0.11, clearcoat: 0.65, clearcoatRoughness: 0.08, envMapIntensity: 1.85 });
       const matGraphite = new THREE.MeshPhysicalMaterial({ color: '#171b26', metalness: 0.9, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 1.45 });
-      const matFrostedGlass = new THREE.MeshPhysicalMaterial({ color: '#c8e4ff', metalness: 0.08, roughness: 0.14, transmission: mobile ? 0 : 0.72, transparent: true, opacity: mobile ? 0.34 : 0.88, ior: 1.48, thickness: 0.45, reflectivity: 0.9, envMapIntensity: 1.6 });
+      const matFrostedGlass = new THREE.MeshPhysicalMaterial({
+        color: '#c8e4ff',
+        metalness: 0.08,
+        roughness: lowPowerDevice ? 0.22 : 0.14,
+        transmission: lowPowerDevice ? 0 : 0.72,
+        transparent: true,
+        opacity: lowPowerDevice ? 0.42 : 0.88,
+        ior: 1.48,
+        thickness: 0.45,
+        reflectivity: 0.9,
+        envMapIntensity: 1.6
+      });
       const matAccentEmissive = new THREE.MeshBasicMaterial({ color: new THREE.Color('#8be9ff').multiplyScalar(1.65) });
       const matVioletEmissive = new THREE.MeshBasicMaterial({ color: new THREE.Color('#a887ff').multiplyScalar(1.55) });
 
@@ -938,7 +968,7 @@
       scene.add(artifactRoot);
 
       // Custom GLSL Morphing Obsidian Core
-      const coreGeo = new THREE.IcosahedronGeometry(0.92, mobile ? 24 : 44);
+      const coreGeo = new THREE.IcosahedronGeometry(0.92, lowPowerDevice ? 16 : 28);
       const coreUniforms = {
         uTime: { value: 0 }, uMorph: { value: 0 }, uGlowStrength: { value: 0.9 },
         uColorA: { value: new THREE.Color('#7be2ff') }, uColorB: { value: new THREE.Color('#9d7bff') }
@@ -1026,10 +1056,12 @@
       // 3 Interlocking Gyroscopic Gimbal Rings
       const ringA = new THREE.Group(), ringB = new THREE.Group(), ringC = new THREE.Group();
       artifactRoot.add(ringA, ringB, ringC);
-      ringA.add(new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.036, 20, 128), matChrome));
-      ringA.add(new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.008, 10, 128), matAccentEmissive));
+      const ringSegments = lowPowerDevice ? 72 : 112;
+      const ringRadialSegments = lowPowerDevice ? 12 : 16;
+      ringA.add(new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.036, ringRadialSegments, ringSegments), matChrome));
+      ringA.add(new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.008, Math.max(8, ringRadialSegments - 6), ringSegments), matAccentEmissive));
 
-      const torusB = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.052, 20, 128), matGraphite);
+      const torusB = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.052, ringRadialSegments, ringSegments), matGraphite);
       ringB.rotation.set(Math.PI * 0.35, 0.4, 0);
       ringB.add(torusB);
       const tickInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.032, 0.14, 0.06), matChrome, 36);
@@ -1044,7 +1076,7 @@
       }
       torusB.add(tickInst);
 
-      const torusC = new THREE.Mesh(new THREE.TorusGeometry(2.86, 0.068, 22, 128), matFrostedGlass);
+      const torusC = new THREE.Mesh(new THREE.TorusGeometry(2.86, 0.068, ringRadialSegments, ringSegments), matFrostedGlass);
       ringC.rotation.set(-Math.PI * 0.28, -0.5, 0.2);
       ringC.add(torusC);
 
@@ -1059,7 +1091,7 @@
       });
 
       // Custom GLSL Depth Particle Field
-      const pCount = mobile ? 260 : 620;
+      const pCount = lowPowerDevice ? 180 : 420;
       const pPos = new Float32Array(pCount * 3), pSize = new Float32Array(pCount), pColor = new Float32Array(pCount * 3);
       const cA = new THREE.Color('#80e6ff'), cB = new THREE.Color('#9f7eff'), cC = new THREE.Color('#e9eefb');
       for (let i = 0; i < pCount; i++) {
@@ -1077,7 +1109,7 @@
       pGeo.setAttribute('aColor', new THREE.BufferAttribute(pColor, 3));
       const pMat = new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        uniforms: { uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }, uTime: { value: 0 } },
+        uniforms: { uPixelRatio: { value: renderPixelRatio }, uTime: { value: 0 } },
         vertexShader: `attribute float aSize; attribute vec3 aColor; varying vec3 vColor; varying float vAlpha; uniform float uPixelRatio; uniform float uTime; void main(){ vec3 pos=position; pos.y+=sin(uTime*0.35+position.x*0.6)*0.14; vec4 mv=modelViewMatrix*vec4(pos,1.0); gl_PointSize=aSize*uPixelRatio*(34.0/max(-mv.z,1.0)); gl_Position=projectionMatrix*mv; vColor=aColor; vAlpha=smoothstep(22.0,4.0,-mv.z)*0.68; }`,
         fragmentShader: `varying vec3 vColor; varying float vAlpha; void main(){ float d=length(gl_PointCoord-vec2(0.5)); if(d>0.5) discard; gl_FragColor=vec4(vColor, pow(1.0-d*2.0,2.2)*vAlpha); }`
       });
@@ -1086,9 +1118,10 @@
 
       // Post-Processing (Bloom + Subtle Grain + Vignette + ACES Output)
       let composer = null;
-      if (!mobile) {
+      if (!lowPowerDevice) {
         try {
           composer = new EffectComposer(renderer);
+          composer.setPixelRatio(renderPixelRatio);
           composer.addPass(new RenderPass(scene, camera));
           composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.34, 0.52, 0.84));
           const filmVignettePass = new ShaderPass({
@@ -1132,27 +1165,26 @@
       window.addEventListener('resize', () => {
         const w = window.innerWidth, h = window.innerHeight, isMob = w < 860;
         camera.fov = isMob ? 50 : 40; camera.aspect = w / h; camera.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.5 : 2));
+        renderer.setPixelRatio(renderPixelRatio);
         renderer.setSize(w, h, false);
         if (composer) composer.setSize(w, h);
-        pMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+        pMat.uniforms.uPixelRatio.value = renderPixelRatio;
       }, { passive: true });
 
-      let isPaused = false;
-      document.addEventListener('visibilitychange', () => { isPaused = document.hidden; });
-
+      let isPaused = document.hidden;
       const clock = new THREE.Clock();
       let elapsed = 0;
 
       function animate() {
-        requestAnimationFrame(animate);
         if (isPaused) return;
 
         const dt = Math.min(clock.getDelta(), 0.05);
         elapsed += prefersReducedMotion ? dt * 0.2 : dt;
-        scrollState.current += (scrollState.target - scrollState.current) * 0.075;
-        pointerState.x += (pointerState.targetX - pointerState.x) * 0.055;
-        pointerState.y += (pointerState.targetY - pointerState.y) * 0.055;
+        const scrollDamping = 1 - Math.exp(-dt * 4.7);
+        const pointerDamping = 1 - Math.exp(-dt * 3.4);
+        scrollState.current += (scrollState.target - scrollState.current) * scrollDamping;
+        pointerState.x += (pointerState.targetX - pointerState.x) * pointerDamping;
+        pointerState.y += (pointerState.targetY - pointerState.y) * pointerDamping;
         const p = Math.min(1, Math.max(0, scrollState.current));
 
         cameraCurve.getPoint(p, tempCamPos);
@@ -1166,7 +1198,7 @@
         camera.lookAt(tempLookAt);
 
         artifactPosCurve.getPoint(p, tempArtPos);
-        artifactRoot.position.lerp(tempArtPos, 0.1);
+        artifactRoot.position.lerp(tempArtPos, 1 - Math.exp(-dt * 6.3));
         artifactRoot.scale.setScalar(isMob ? 0.72 : 1);
 
         coreUniforms.uTime.value = elapsed;
@@ -1219,10 +1251,21 @@
         }
       }
 
+      const handleVisibilityChange = () => {
+        isPaused = document.hidden;
+        if (isPaused) {
+          renderer.setAnimationLoop(null);
+        } else {
+          clock.getDelta();
+          renderer.setAnimationLoop(animate);
+        }
+      };
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+
       renderer.render(scene, camera);
       canvas.classList.add('is-ready');
       sceneReady = true;
-      animate();
+      if (!isPaused) renderer.setAnimationLoop(animate);
     }
 
     function boot() {
